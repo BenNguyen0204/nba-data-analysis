@@ -78,4 +78,6 @@ SELECT
     ROUND(100 * SUM(pts - opp_pts) / SUM(poss), 1) AS net_rtg
 FROM games
 WHERE rest_days IS NOT NULL
+  AND is_home IS NOT NULL -- neutral site
+  AND (rest_days >= 1 OR prev_is_home IS NOT NULL) -- B2B after a neutral-site game
 GROUP BY 1;

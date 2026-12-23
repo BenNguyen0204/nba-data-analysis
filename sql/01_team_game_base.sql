@@ -8,7 +8,9 @@ SELECT
     t.game_date::date AS game_date,
     t.team_abbreviation AS team,
     o.team_abbreviation AS opp,
-    t.matchup LIKE '%vs.%' AS is_home,
+    -- Neutral site: neither team has "vs." -> NULL
+    CASE WHEN t.matchup LIKE '%vs.%' THEN true
+         WHEN o.matchup LIKE '%vs.%' THEN false END AS is_home,
     t.wl = 'W' AS is_win,
 
     --Days of rest since last game (0 = back-to-backk, NULL = first game)
