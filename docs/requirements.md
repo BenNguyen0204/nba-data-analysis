@@ -1,8 +1,8 @@
-# Triple Double — Requirements Document
+# NBA Data Analysis — Requirements Document
 
 | | |
 |---|---|
-| **Project** | Triple Double: NBA team and player performance analytics |
+| **Project** | NBA Data Analysis: team and player performance analytics |
 | **Version** | 1.1 (draft) |
 | **Author** | Ben Nguyen |
 | **Last updated** | 2026-12-01 |
@@ -10,7 +10,7 @@
 
 ## 0. Purpose and scope
 
-Triple Double turns raw NBA box-score data into answers to business questions that coaches, front-office staff and analysts ask during a season. This document defines **who** the product is for, **what** they need to know, **how** each metric is calculated and **how we will know** the product meets those needs.
+This project turns raw NBA box-score data into answers to business questions that coaches, front-office staff and analysts ask during a season. This document defines **who** the product is for, **what** they need to know, **how** each metric is calculated and **how we will know** the product meets those needs.
 
 **In scope**
 - Regular-season games, 2025-26 season

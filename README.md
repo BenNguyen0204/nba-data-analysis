@@ -1,4 +1,4 @@
-# Triple Double: NBA 2025-26 Analytics
+# NBA Data Analysis: 2025-26 Season
 
 I pulled every game from the 2025-26 NBA regular season (1,230 games), loaded it into PostgreSQL, calculated team and player metrics in SQL, and built a three-page Power BI dashboard on top. I also wrote a short [report](docs/insights_report.pdf) with what I found.
 
@@ -54,14 +54,14 @@ flowchart LR
 - `sql/01_*.sql` to `sql/07_*.sql` build the views: base tables first, then team KPIs (net rating, Four Factors, expected win %, home/away, back-to-backs) and player KPIs (rolling form, per-36).
 - `sql/checks.sql` runs some data quality checks, e.g. every game has exactly two team rows.
 - Team ratings were validated against Basketball-Reference: ORtg, DRtg and Pace match within 0.1 for all 30 teams.
-- `powerbi/triple_double.pbix` reads from the views.
+- `powerbi/nba_data_analysis.pbix` reads from the views.
 - `notebooks/explore.ipynb` is where I explored the data first.
 
 ## Running it
 
 ```bash
-git clone https://github.com/BenNguyen0204/NBAData.git
-cd NBAData
+git clone https://github.com/BenNguyen0204/nba-data-analysis.git
+cd nba-data-analysis
 pip install -r requirements.txt
 ```
 
