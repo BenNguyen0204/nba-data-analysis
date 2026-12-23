@@ -78,9 +78,3 @@ python ingestion/load_games.py --season 2025-26
 ```
 
 Run the SQL files in `sql/` in order (01 to 07), then `checks.sql`. All checks should return 0 failures. After that, open the `.pbix` file in Power BI Desktop and refresh.
-
-## Next
-
-- [ ] Add more seasons to see if these patterns hold
-- [ ] Add player positions so players can be compared within their position
-- [ ] Automate the data refresh
