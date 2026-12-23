@@ -5,7 +5,7 @@
 | **Project** | NBA Data Analysis: team and player performance analytics |
 | **Version** | 1.1 (draft) |
 | **Author** | Ben Nguyen |
-| **Last updated** | 2026-12-01 |
+| **Last updated** | 2026-12-23 |
 | **Data source** | NBA Stats via `nba_api` (game logs and box scores) |
 
 ## 0. Purpose and scope
@@ -48,7 +48,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 |---|---|---|---|
 | US-01 | As a **coach**, I want to see how my team's net rating changes on back-to-backs, at home and on the road, so I can plan rest days. | NetRtg, B2B Δ NetRtg, B2B Δ NetRtg by venue, Rest Days | M |
 | US-02 | As a **coach**, I want to compare my team's performance at home and on the road, so I can adjust preparation for road trips. | NetRtg, Win%, Home/Away Δ | M |
-| US-03 | As a **coach**, I want to see which players are in good or bad form over their last 10 games, so I can adjust minutes and rotations. | Rolling Game Score, Rolling TS% | M |
+| US-03 | As a **coach**, I want to see which players are in good or bad form over their last 10 games, so I can adjust minutes and rotations. | Rolling Game Score, Rolling TS% (SQL view only in v1) | M |
 | US-04 | As a **coach**, I want to see how our pace and efficiency change against fast versus slow opponents, so I can choose a game plan. | Pace, ORtg, DRtg | S |
 | US-05 | As a **player-development coach**, I want to track a player's shooting efficiency over the season, so I can measure whether training changes are working. | TS%, eFG%, FTr | S |
 
@@ -69,7 +69,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 | US-09 | As an **analyst**, I want every KPI to have one documented formula, so that all stakeholders see the same numbers. | All | M |
 | US-10 | As an **analyst**, I want to export the filtered data to CSV, so I can do ad-hoc analysis outside the dashboard. | All | S |
 | US-11 | As an **analyst**, I want to know when the data was last updated, so I can tell stakeholders how current the numbers are. | — | S |
-| US-12 | As an **analyst**, I want to see players' minutes load over the last 7 days, so I can flag fatigue risk to the coaching staff. | Minutes (7-day sum) | C |
+| US-12 | As an **analyst**, I want to see players' minutes load over the last 7 days, so I can flag fatigue risk to the coaching staff. | Minutes (7-day sum; SQL view only in v1) | C |
 
 ---
 
@@ -105,7 +105,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 | **Back-to-back (B2B) flag** | `Rest Days = 0` | boolean | |
 | **B2B Δ NetRtg** | `NetRtg(B2B games) − NetRtg(games with Rest Days ≥ 1)` | pts / 100 poss | Negative = team plays worse when tired. Calculated from summed possessions and points, not an average of game ratings. |
 | **B2B Δ NetRtg by venue** | `NetRtg(B2B, home) − NetRtg(rested, home)`, and the same for away | pts / 100 poss | Compares within the same venue to separate fatigue from home/away effect. Per team. |
-| **B2B type (league)** | NetRtg and Win% grouped by previous → current venue (Home→Away, Away→Away, Away→Home, Home→Home), compared with rested home and rested away games | pts / 100 poss | League-wide only, because per-team groups are too small (2–6 games). |
+| **B2B type (league)** | NetRtg and Win% grouped by previous → current venue (Home→Away, Away→Away, Away→Home, Home→Home), compared with rested home and rested away games | pts / 100 poss | League-wide only, because per-team groups are too small (0–8 games). |
 | **Home/Away Δ NetRtg** | `NetRtg(home) − NetRtg(away)` | pts / 100 poss | Win% difference (home − away) is also shown. |
 | **League Rank** | Rank of a KPI among the 30 teams for the season | 1–30 | 1 = best (for DRtg and TOV%, lowest is best). Calculated with `RANK()` over all 30 teams. |
 
@@ -120,7 +120,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 | **Rolling form** | 10-game rolling mean of Game Score (and TS%) over the player's most recent games played | score / % | Only players with ≥ 10 games played in the season. Games with 0 minutes are excluded. |
 | **Form trend** | `Rolling Game Score (last 10) − Season average Game Score` | score | Positive = in form, negative = out of form |
 | **Per-36 production** | `36 × Stat / MIN` (season totals, for PTS, REB and AST) | per 36 min | Puts bench players and starters on the same scale. Only players with ≥ 300 total minutes. |
-| **Percentile Rank** | Player's percentile for a KPI among players at the same position with ≥ 20 games and ≥ 15 MPG | 0–100 | |
+| **Percentile Rank** | Player's percentile for a KPI among players at the same position with ≥ 20 games and ≥ 15 MPG | 0–100 | v1 ranks league-wide, because there is no position data yet. |
 | **Minutes load (7-day)** | Sum of MIN in the last 7 calendar days | minutes | |
 
 ### 3.4 Calculation rules
@@ -140,18 +140,18 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 |---|---|---|
 | AC-01 | US-01 | **Given** a team is selected, **when** the user opens the Rest & Fatigue view, **then** it shows NetRtg for B2B games, NetRtg for games with ≥ 1 rest day, the B2B Δ NetRtg and the number of games in each group, and the same comparison split by home and away. |
 | AC-02 | US-01 | The first game of the season is not counted as a back-to-back. |
-| AC-03 | US-02 | Home and away NetRtg and Win% are shown side by side with the difference highlighted. |
+| AC-03 | US-02 | Home and away NetRtg and Win% are shown side by side with the difference highlighted. **Partly in v1:** Win% is in the `team_home_away` view, not on the dashboard. |
 | AC-04 | US-03 | Rolling form only includes players with **≥ 10 games** played in the season; players below this threshold are hidden and not shown as 0. |
 | AC-05 | US-03 | Players are sorted by Form trend, and the user can see the top 5 and bottom 5 for the selected team. |
-| AC-06 | US-04 | Opponents are split into "fast" (top 10 Pace) and "slow" (bottom 10 Pace), and the team's ORtg and DRtg are shown for each group. |
-| AC-07 | US-05 | A line chart shows a player's TS% and eFG% by game with a 10-game rolling line. |
-| AC-08 | US-06 | The comparison view shows a player's TS%, USG% and Game Score with percentile ranks against same-position peers (≥ 20 games, ≥ 15 MPG). |
+| AC-06 | US-04 | Opponents are split into "fast" (top 10 Pace) and "slow" (bottom 10 Pace), and the team's ORtg and DRtg are shown for each group. **Not in v1.** |
+| AC-07 | US-05 | A line chart shows a player's TS% and eFG% by game with a 10-game rolling line. **Not in v1.** |
+| AC-08 | US-06 | The comparison view shows a player's TS%, USG% and Game Score with percentile ranks against same-position peers (≥ 20 games, ≥ 15 MPG). **Not in v1.** Percentile ranks are in the `player_season_kpis` view, league-wide instead of by position. |
 | AC-09 | US-07 | The Four Factors table shows the team's value and league rank (1–30) for eFG%, TOV%, ORB% and FTr. |
-| AC-10 | US-08 | A monthly NetRtg trend chart covers every month of the season with games. |
-| AC-11 | All | The dashboard can be filtered by **team** and **date range**; all charts and tables update together. |
+| AC-10 | US-08 | A monthly NetRtg trend chart covers every month of the season with games. **Not in v1.** |
+| AC-11 | All | The dashboard can be filtered by **team** and **date range**; all charts and tables update together. **Partly in v1:** team filter only, no date range filter. |
 | AC-12 | US-10 | The user can download the currently filtered table as a CSV file. |
-| AC-13 | US-11 | The dashboard shows a "Data last updated" timestamp. |
-| AC-14 | US-13 | A table shows each team's Win%, Expected Win% and Win% vs Expected, sorted by Win% vs Expected. |
+| AC-13 | US-11 | The dashboard shows a "Data last updated" timestamp. **Not in v1.** |
+| AC-14 | US-13 | A table shows each team's Win%, Expected Win% and Win% vs Expected, sorted by Win% vs Expected. **Partly in v1:** shown as a scatter chart and a card, not a table. |
 | AC-15 | US-14 | A table ranks players by Per-36 PTS, REB and AST with TS%, and only includes players with ≥ 300 total minutes. |
 
 ### 4.2 Data quality
@@ -162,7 +162,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 | DQ-02 | Team totals for PTS in each game match the sum of that team's player PTS. |
 | DQ-03 | Calculated season ORtg, DRtg and Pace for 3 randomly chosen teams are within ± 1.0 of the values on Basketball-Reference, which uses the same possession formula. NBA.com/stats is not used as the reference, because it counts actual possessions from play-by-play and differs from any box-score estimate by about 1–2 points. |
 | DQ-04 | No KPI shows a value outside its valid range (for example percentages between 0 and 1). |
-| DQ-05 | Each KPI view has a check query (in `sql/checks.sql`), and at least one KPI per view is verified against a hand-calculated example. |
+| DQ-05 | Each KPI view has a check query (in `sql/checks.sql`), and at least one KPI per view is verified against a hand-calculated example. **Partly in v1:** the home/away, back-to-back and rolling form views have no check query of their own. |
 
 ### 4.3 Non-functional
 
@@ -185,8 +185,8 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could.
 ## 6. Assumptions and open questions
 
 - **Assumption:** Box-score data from `nba_api` is complete for the 2025-26 regular season.
-- **Assumption:** Player position (G / F / C) is loaded separately from the `nba_api` PlayerIndex endpoint, because game logs do not include position.
-- **Assumption:** The load script records the time of each data refresh, which the dashboard uses for the "Data last updated" timestamp.
+- **Assumption:** Player position (G / F / C) is loaded separately from the `nba_api` PlayerIndex endpoint, because game logs do not include position. **Not in v1.**
+- **Assumption:** The load script records the time of each data refresh, which the dashboard uses for the "Data last updated" timestamp. **Not in v1.**
 - **Open question:** Should clutch performance (last 5 minutes, margin ≤ 5) be added in v2 using play-by-play data?
 
 ## 7. Decisions

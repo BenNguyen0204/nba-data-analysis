@@ -63,7 +63,7 @@ WITH games AS (
     SELECT
         *,
 
-        -- Check if the previous game is home or away, return null
+        -- Was the previous game at home? NULL = first game or neutral site
         LAG(is_home) OVER (PARTITION BY team ORDER BY game_date) AS prev_is_home
     FROM team_game_base
 )

@@ -13,7 +13,7 @@ SELECT
          WHEN o.matchup LIKE '%vs.%' THEN false END AS is_home,
     t.wl = 'W' AS is_win,
 
-    --Days of rest since last game (0 = back-to-backk, NULL = first game)
+    --Days of rest since last game (0 = back-to-back, NULL = first game)
     t.game_date::date
         - LAG(t.game_date::date) OVER  (PARTITION BY t.team_id ORDER BY t.game_date)
         - 1 AS rest_days,

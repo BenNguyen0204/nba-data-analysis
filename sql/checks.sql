@@ -20,6 +20,15 @@ FROM (
 ) x
 
 UNION ALL
+-- Neutral-site games have no home team, so is_home must be NULL for both teams
+SELECT 'DQ-01', 'Games without one home and one away team (or both NULL)', COUNT(*)
+FROM (
+    SELECT game_id FROM team_game_base GROUP BY game_id
+    HAVING NOT (COUNT(*) FILTER (WHERE is_home) = 1 AND COUNT(*) FILTER (WHERE NOT is_home) = 1)
+       AND COUNT(is_home) > 0
+) x
+
+UNION ALL
 SELECT 'DQ-02', 'Team PTS not equal to sum of player PTS', COUNT(*)
 FROM (
     SELECT t.game_id, t.team_id

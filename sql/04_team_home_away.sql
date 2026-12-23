@@ -41,20 +41,16 @@ kpis AS (
         
 
         ROUND(100 * home_pts / home_poss, 1) AS home_ortg,
-        ROUND(100 * home_opp_pts / home_poss , 1) AS home_drtg
-    FROM totals
-),
+        ROUND(100 * home_opp_pts / home_poss , 1) AS home_drtg,
 
-net AS (
-    SELECT
-        *,
-        (away_ortg - away_drtg) AS away_net_rtg,
-        (home_ortg - home_drtg) AS home_net_rtg
-    FROM kpis
+        -- From totals, not from the rounded ratings above (avoids rounding twice)
+        ROUND(100 * (away_pts - away_opp_pts) / away_poss, 1) AS away_net_rtg,
+        ROUND(100 * (home_pts - home_opp_pts) / home_poss, 1) AS home_net_rtg
+    FROM totals
 )
 
 SELECT 
     *,
     home_win_pct - away_win_pct AS home_away_win_pct,
     home_net_rtg - away_net_rtg AS home_away_net_rtg
-FROM net;
+FROM kpis;

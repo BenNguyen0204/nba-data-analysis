@@ -33,10 +33,10 @@ The full requirements (user stories, KPI definitions, acceptance criteria) are i
 ## What I found
 
 - Home court was worth about 4 points per 100 possessions. Rested teams had a net rating of +2.2 at home and -1.7 on the road.
-- The worst back-to-back was playing at home and then on the road the next night (-3.1). Back-to-backs in the middle of a road trip (-1.2) were actually a bit better than rested road games, maybe because there's no extra flight.
-- Milwaukee won 39% of its games but its point differential only projected 31.8%, about 6 lucky wins. Charlotte went the other way: 53.7% actual vs about 65% expected.
+- Playing at home and then on the road had the lowest net rating of any back-to-back (-3.1). But the biggest drop was in home-then-home games: -1.2, against +2.2 for rested home games.
+- Milwaukee won 39% of its games but its point differential only projected 31.8%, about 6 more wins than expected. Only the Lakers beat their projection by more (about 8 wins). Charlotte went the other way: 53.7% actual vs about 65% expected.
 - Washington finished last mostly because of defence (worst in the league at 122.7). Their record matched their expected win %, so it wasn't bad luck.
-- For Washington, Anthony Gill and Will Riley finished the season well above their usual level, and Alex Sarr well below.
+- For Washington, Anthony Gill and Will Riley finished the season well above their usual level over their last 10 games. Alex Sarr was well below his, but his last 10 games include a four-week break.
 
 The [report](docs/insights_report.pdf) has the numbers behind these, recommendations and limitations. The main caveats: it's only one season, some back-to-back groups are small, and box scores don't include lineups or positions.
 
@@ -50,7 +50,7 @@ flowchart LR
     C --> E[Report]
 ```
 
-- `ingestion/load_games.py` fetches team and player game logs and loads them into PostgreSQL. Re-running it replaces only that season.
+- `ingestion/load_games.py` fetches team and player game logs and loads them into PostgreSQL. Re-running it replaces only that season. The SQL views don't split by season, so keep one season in the database at a time.
 - `sql/01_*.sql` to `sql/07_*.sql` build the views: base tables first, then team KPIs (net rating, Four Factors, expected win %, home/away, back-to-backs) and player KPIs (rolling form, per-36).
 - `sql/checks.sql` runs some data quality checks, e.g. every game has exactly two team rows.
 - Team ratings were validated against Basketball-Reference: ORtg, DRtg and Pace match within 0.1 for all 30 teams.
@@ -59,10 +59,18 @@ flowchart LR
 
 ## Running it
 
+You need Python 3.12+, PostgreSQL and Power BI Desktop.
+
 ```bash
 git clone https://github.com/BenNguyen0204/nba-data-analysis.git
 cd nba-data-analysis
 pip install -r requirements.txt
+```
+
+Create an empty database called `nba` (or use pgAdmin). Replace `postgres` with your own user if it's different:
+
+```bash
+createdb -U postgres nba
 ```
 
 Copy `.env.example` to `.env` and fill in your database connection:
@@ -77,4 +85,10 @@ Then:
 python ingestion/load_games.py --season 2025-26
 ```
 
-Run the SQL files in `sql/` in order (01 to 07), then `checks.sql`. All checks should return 0 failures. After that, open the `.pbix` file in Power BI Desktop and refresh.
+Run the SQL files in `sql/` in order (01 to 07), then `checks.sql`:
+
+```bash
+psql -U postgres -d nba -f sql/01_team_game_base.sql -f sql/02_player_game_base.sql -f sql/03_team_season_kpis.sql -f sql/04_team_home_away.sql -f sql/05_team_back_to_back.sql -f sql/06_player_rolling_form.sql -f sql/07_player_season_kpis.sql -f sql/checks.sql
+```
+
+All checks should return 0 failures. After that, open the `.pbix` file in Power BI Desktop and refresh.
