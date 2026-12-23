@@ -54,7 +54,7 @@ flowchart LR
 - `sql/01_*.sql` to `sql/07_*.sql` build the views: base tables first, then team KPIs (net rating, Four Factors, expected win %, home/away, back-to-backs) and player KPIs (rolling form, per-36).
 - `sql/checks.sql` runs some data quality checks, e.g. every game has exactly two team rows.
 - Team ratings were validated against Basketball-Reference: ORtg, DRtg and Pace match within 0.1 for all 30 teams.
-- `powerbi/nba_data_analysis.pbix` reads from the views.
+- `powerbi/nba-data-analysis.pbix` reads from the views.
 - `notebooks/explore.ipynb` is where I explored the data first.
 
 ## Running it
